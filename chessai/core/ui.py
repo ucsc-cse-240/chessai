@@ -276,13 +276,15 @@ def set_cli_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     """
 
     parser.add_argument('--ui', dest = 'ui',
-            action = 'store', type = str, default = chessai.util.alias.UI_STDIO.short,
+            action = 'store', type = str, default = chessai.util.alias.UI_WEB.short,
             help = ('Set the UI/graphics to use (default: %(default)s).'
                     + ' Builtin options:'
                     + f' `{chessai.util.alias.UI_NULL.short}` (`{chessai.util.alias.UI_NULL.long}`)'
                     +       ' -- Do not show any ui/graphics (best if you want to run fast and just need the result),'
                     + f' `{chessai.util.alias.UI_STDIO.short}` (`{chessai.util.alias.UI_STDIO.long}`)'
-                    +       ' -- Use stdin/stdout from the terminal (default).'))
+                    +       ' -- Use stdin/stdout from the terminal.'
+                    + f' `{chessai.util.alias.UI_WEB.short}` (`{chessai.util.alias.UI_WEB.long}`)'
+                    +       ' -- Launch a browser window (default).'))
 
     parser.add_argument('--animation-path', type = str, default = None,
             help = 'Save rendered game frames as a .gif or .webp animation.')

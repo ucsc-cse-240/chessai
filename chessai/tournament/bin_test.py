@@ -122,6 +122,7 @@ class TournamentRunnerTest(edq.testing.unittest.BaseTest):
 
         default_argv = [
                 '--seed', '4',
+                '--ui', 'null',
                 ]
 
         # [([(white name, black name), ...], [argv, ...], [[(score, num moves, reason), ...], ...])]
