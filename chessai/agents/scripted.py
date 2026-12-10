@@ -1,5 +1,7 @@
 import typing
 
+import edq.util.json
+
 import chessai.core.action
 import chessai.core.agent
 import chessai.core.gamestate
@@ -14,12 +16,19 @@ class ScriptedAgent(chessai.core.agent.Agent):
     """
 
     def __init__(self,
-            actions: list[chessai.core.action.Action] | None = None,
+            actions: str | list[chessai.core.action.Action] | None = None,
             **kwargs: typing.Any) -> None:
         super().__init__(**kwargs)
 
         if (actions is None):
             actions = []
+
+        if (isinstance(actions, str)):
+            ucis = edq.util.json.loads(actions)
+
+            actions = []
+            for uci in ucis:
+                actions.append(chessai.core.action.from_uci(uci))
 
         self._actions: list[chessai.core.action.Action] = actions
         """ The scripted actions this agent will take. """

@@ -25,8 +25,9 @@ class GameTest(edq.testing.unittest.BaseTest):
 
         results = chessai.chess.bin.main(argv = [
             '--board', '8/8/8/8/8/8/1Q6/K6k w - - 0 1',
-            '--white-team', 'agent-random',
+            '--white-team', 'agent-scripted',
             '--black-team', 'agent-random',
+            '--agent-arg', 'white::actions=["b2c2"]',
             '--max-moves', '1',
             '--rescore-method', 'rescore-material',
             '--rescore-arg', 'margin=3',
