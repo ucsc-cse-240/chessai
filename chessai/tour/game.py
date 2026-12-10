@@ -19,9 +19,11 @@ class Game(chessai.chess.game.Game):
             game_info: chessai.core.game.GameInfo,
             save_path: str | None = None,
             is_replay: bool = False,
+            rescore_method: chessai.core.scoring.RescoreMethod = chessai.core.scoring.standard_rescore,
+            rescore_kwargs: dict[str, typing.Any] | None = None,
             search_targets: list[chessai.core.coordinate.Coordinate] | dict[str, typing.Any] | None = None,
             search_agent: chessai.core.types.Color = chessai.core.types.Color.WHITE) -> None:
-        super().__init__(game_info, save_path, is_replay)
+        super().__init__(game_info, save_path, is_replay, rescore_method, rescore_kwargs)
 
         if (search_targets is None):
             search_targets = []

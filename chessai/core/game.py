@@ -8,6 +8,7 @@ import os
 import random
 import typing
 
+import edq.util.json
 import edq.util.serial
 
 import chessai.chess.piece
@@ -17,8 +18,10 @@ import chessai.core.board
 import chessai.core.coordinate
 import chessai.core.gameparser
 import chessai.core.isolation.level
+import chessai.core.scoring
 import chessai.core.ui
 import chessai.util.alias
+import chessai.util.reflection
 
 DEFAULT_MAX_MOVES: int = -1
 DEFAULT_AGENT_START_TIMEOUT: float = 0.0
@@ -335,6 +338,8 @@ class Game(abc.ABC):
                  game_info: GameInfo,
                  save_path: str | None = None,
                  is_replay: bool = False,
+                 rescore_method: chessai.core.scoring.RescoreMethod = chessai.core.scoring.standard_rescore,
+                 rescore_kwargs: dict[str, typing.Any] | None = None,
                  initial_actions: list[chessai.core.action.Action] | None = None,
                  action_history: list[chessai.core.action.Action] | None = None,
                  expected_result: chessai.core.gameparser.PGNResult = chessai.core.gameparser.PGNResult.UNKNOWN,
@@ -365,6 +370,15 @@ class Game(abc.ABC):
 
         self.expected_result: chessai.core.gameparser.PGNResult = expected_result
         """ The expected result from the PGN: '1-0', '0-1', '1/2-1/2', or '*'. """
+
+        self.rescore_method: chessai.core.scoring.RescoreMethod = chessai.core.scoring.validate_rescore_method(rescore_method)
+        """ The method used to assign winners after this game has ended. """
+
+        if (rescore_kwargs is None):
+            rescore_kwargs = {}
+
+        self.rescore_kwargs: dict[str, typing.Any] = rescore_kwargs
+        """ Extra keyword arguments passed to the rescoring method. """
 
     @classmethod
     def from_pgn(cls,
@@ -640,7 +654,7 @@ class Game(abc.ABC):
         result.end_time = edq.util.time.Timestamp.now()
 
         # Notify the state about the end of the game.
-        (winners, score) = state.game_complete()
+        (winners, score) = chessai.core.scoring.validate_score(self.rescore_method(state, **self.rescore_kwargs))
         result.winning_agent_teams += winners
         result.score = score
 
@@ -695,6 +709,16 @@ def set_cli_args(parser: argparse.ArgumentParser, default_board: str | None = No
     parser.add_argument('--max-moves', dest = 'max_moves',
             action = 'store', type = int, default = DEFAULT_MAX_MOVES,
             help = 'The maximum number of moves (total for all agents) allowed in this game (-1 for unlimited) (default: %(default)s).')
+
+    parser.add_argument('--rescore-method', dest = 'rescore_method', metavar = 'METHOD',
+            action = 'store', type = str, default = chessai.util.alias.RESCORE_STANDARD.short,
+            help = ('Choose the method that determines winners after a game ends (default: %(default)s).'
+                    + f' Builtin methods: {chessai.util.alias.RESCORE_SHORT_NAMES}.'))
+
+    parser.add_argument('--rescore-arg', dest = 'raw_rescore_args', metavar = 'KEY=VALUE',
+            action = 'append', type = str, default = [],
+            help = ('Pass a keyword argument to --rescore-method. Values are read as JSON when possible.'
+                    + ' May be specified multiple times.'))
 
     parser.add_argument('--agent-start-timeout', dest = 'agent_start_timeout',
             action = 'store', type = float, default = DEFAULT_AGENT_START_TIMEOUT,
@@ -782,6 +806,9 @@ def init_from_args(
 
     agents = [chessai.core.types.Color.WHITE, chessai.core.types.Color.BLACK]
     agent_infos = _parse_agent_infos(agents, args.raw_agent_args, base_agent_infos)
+    rescore_method = chessai.util.reflection.fetch(args.rescore_method)
+    rescore_method = chessai.core.scoring.validate_rescore_method(rescore_method)
+    rescore_kwargs = _parse_rescore_kwargs(args.raw_rescore_args)
 
     base_save_path = args.save_path
 
@@ -835,11 +862,14 @@ def init_from_args(
             game_args = {
                 'game_info': game_info,
                 'save_path': save_path,
+                'rescore_method': rescore_method,
+                'rescore_kwargs': rescore_kwargs,
             }
 
             game = game_class(**game_args)
         else:
-            raw_game = game_class.from_pgn(args.replay_path, state_class, game_info, save_path)
+            raw_game = game_class.from_pgn(args.replay_path, state_class, game_info, save_path,
+                    rescore_method = rescore_method, rescore_kwargs = rescore_kwargs)
             if (raw_game is None):
                 raise ValueError(f"Failed to initialize game number {i} from the PGN: '{args.replay_path}'.")
 
@@ -854,6 +884,29 @@ def init_from_args(
     setattr(args, '_games', all_games)
 
     return args
+
+def _parse_rescore_kwargs(raw_args: list[str]) -> dict[str, typing.Any]:
+    """Parse `--rescore-arg` key/value pairs, preserving non-JSON strings."""
+
+    result: dict[str, typing.Any] = {}
+    for raw_arg in raw_args:
+        parts = raw_arg.split('=', 1)
+        if (len(parts) != 2):
+            raise ValueError(f"Improperly formatted CLI rescoring argument: '{raw_arg}'.")
+
+        key = parts[0].strip()
+        if (len(key) == 0):
+            raise ValueError(f"CLI rescoring argument has an empty key: '{raw_arg}'.")
+
+        raw_value = parts[1].strip()
+        try:
+            value = edq.util.json.loads(raw_value, strict = True)
+        except ValueError:
+            value = raw_value
+
+        result[key] = value
+
+    return result
 
 def _parse_agent_infos(
         agent_teams: list[chessai.core.types.Color],

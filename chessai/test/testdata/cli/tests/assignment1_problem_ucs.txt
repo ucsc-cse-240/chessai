@@ -14,7 +14,7 @@ Traceback (most recent call last):
 <TRACEBACK>
 NotImplementedError: uniform_cost_search
 <LOG_PREFIX> -- Average Score: -1000500.00
-<LOG_PREFIX> -- Scores:        -1000500
+<LOG_PREFIX> -- Scores:        -1000500.0
 <LOG_PREFIX> -- Record:        Loss
 <LOG_PREFIX> -- Average Moves: 0.0
 <LOG_PREFIX> -- Move Counts:   0

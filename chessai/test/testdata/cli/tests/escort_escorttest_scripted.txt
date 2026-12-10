@@ -10,7 +10,7 @@
 }
 ---
 <LOG_PREFIX> -- Average Score: 500.00
-<LOG_PREFIX> -- Scores:        500
+<LOG_PREFIX> -- Scores:        500.0
 <LOG_PREFIX> -- Record:        Win
 <LOG_PREFIX> -- Average Moves: 19.0
 <LOG_PREFIX> -- Move Counts:   19

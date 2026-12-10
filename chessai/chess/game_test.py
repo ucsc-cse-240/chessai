@@ -20,6 +20,25 @@ DEFAULT_SEED: int = 1
 class GameTest(edq.testing.unittest.BaseTest):
     """ Test the game's interactions with PGNs. """
 
+    def test_material_rescoring(self):
+        """ Rescoring changes an ended game's winner without changing its termination. """
+
+        results = chessai.chess.bin.main(argv = [
+            '--board', '8/8/8/8/8/8/1Q6/K6k w - - 0 1',
+            '--white-team', 'agent-random',
+            '--black-team', 'agent-random',
+            '--max-moves', '1',
+            '--rescore-method', 'rescore-material',
+            '--rescore-arg', 'margin=3',
+            '--ui', 'null',
+            '--log-level', 'CRITICAL',
+        ])
+
+        result = results[0]
+        self.assertEqual(chessai.core.types.TerminationReason.GAME_TIMEOUT, result.termination_reason)
+        self.assertEqual([chessai.core.types.Color.WHITE], result.winning_agent_teams)
+        self.assertEqual(1.0, result.score)
+
     def test_from_pgn(self):
         """ Test Game.from_pgn() with various PGN inputs. """
 

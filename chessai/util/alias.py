@@ -166,6 +166,14 @@ STATE_EVAL_SHORT_NAMES: list[str] = [
     STATE_EVAL_POSITIONAL.short,
 ]
 
+RESCORE_STANDARD: Alias = Alias('rescore-standard', 'chessai.core.scoring.standard_rescore')
+RESCORE_MATERIAL: Alias = Alias('rescore-material', 'chessai.chess.scoring.material_rescore')
+
+RESCORE_SHORT_NAMES: list[str] = [
+    RESCORE_STANDARD.short,
+    RESCORE_MATERIAL.short,
+]
+
 UI_NULL: Alias = Alias('null', 'chessai.ui.null.NullUI')
 UI_STDIO: Alias = Alias('text', 'chessai.ui.text.StdioUI', skip_windows_test = True)
 UI_RAW_TEXT: Alias = Alias('raw-text', 'chessai.ui.text.TextUI', skip_windows_test = True)
